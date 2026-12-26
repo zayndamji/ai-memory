@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+
+# Workspace-specific agent memory, kept per machine
+/context/workspace-specific-memory.md
+
+# Each person's Claude Code settings, and agent worktrees
+.claude/settings.local.json
+.claude/worktrees/
