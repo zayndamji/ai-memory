@@ -3,7 +3,7 @@ name: readme-and-memory-guidelines
 description: Read before editing README.md or any file in context/. How to write them, what to leave out, and the freshness check
 metadata:
   type: feedback
-  updated: 2026-12-26T06:29:22Z
+  updated: 2026-12-26T06:33:26Z
   covers: [context/check_memory.py]
 ---
 

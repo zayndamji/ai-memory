@@ -2,11 +2,11 @@
 
 ## Project
 
-ai-context is a generic template that gives any project an agent context system. An agent follows `SETUP.md` to interview the person, and `setup.py` copies the files.
+ai-memory is a generic template that gives any project an agent context system. An agent follows `SETUP.md` to interview the person, and `setup.py` copies the files.
 
-- If someone in another project asked you to set it up with this repository, follow `SETUP.md`. The rest of this file is for working on ai-context itself.
+- If someone in another project asked you to set it up with this repository, follow `SETUP.md`. The rest of this file is for working on ai-memory itself.
 - `template/` and `options/` are the product. The `CLAUDE.md`, `AGENTS.md` and `context/` at the root are this repository's own copy: edit the product first, then make the same edit in the root copy.
-- The product stays generic: no project names, people, emails or home folder paths. A personal preference goes in `options/` as a suggestion, never in `template/`.
+- The product stays generic: no project names, people, emails or home folder paths. This repository's own link is the exception. A personal preference goes in `options/` as a suggestion, never in `template/`.
 - People use this by giving an agent only the repository's GitHub link, so `README.md` must send agents to `SETUP.md`, and `SETUP.md` must assume nothing else.
 - Everything must work with and without git, with and without a remote, and in a subfolder.
 - Run `python3 -m unittest discover tests` after any change. Read `context/template-design.md` before changing how setup or the template works.

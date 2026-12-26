@@ -3,7 +3,7 @@ name: template-design
 description: Read before changing setup.py, check_memory.py, SETUP.md or what goes in template/ and options/. The design choices and why
 metadata:
   type: project
-  updated: 2026-12-26T06:29:47Z
+  updated: 2026-12-26T06:33:20Z
   covers: [setup.py, SETUP.md, template/context/check_memory.py, template/CLAUDE.md, options]
 ---
 

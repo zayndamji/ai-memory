@@ -7,7 +7,7 @@ Follow this when someone asks you to set up a project with this repository. The 
 Clone this repository to a temporary folder outside the project, so nothing of it ends up in the project. If you were given a local path instead of a link, use that folder and skip this step.
 
 ```bash
-git clone --depth 1 <this repository's link> <temporary folder>/ai-context
+git clone --depth 1 https://github.com/zayndamji/ai-memory <temporary folder>/ai-memory
 ```
 
 - `<this repo>` below means that folder. Read `setup.py` before you run it.

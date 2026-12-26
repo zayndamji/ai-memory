@@ -3,7 +3,7 @@ name: goals
 description: Read when planning work or finishing a milestone. What this project is for, its goals and their status
 metadata:
   type: project
-  updated: 2026-12-26T06:29:47Z
+  updated: 2026-12-26T06:33:20Z
   covers: []
 ---
 
@@ -21,5 +21,6 @@ Any project, by anyone, should get an agent context system from this repository 
 - ✅ Interview with suggestions (`SETUP.md`, `options/`)
 - ✅ One freshness script for committed, gitignored and non-git memory
 - ✅ Setup from only a repository link (`SETUP.md`, step 0)
-- ⬜ Publish on GitHub, with a license
+- ✅ Published at https://github.com/zayndamji/ai-memory
+- ⬜ Add a license
 - ⬜ Set up a real new project with it

@@ -1,4 +1,4 @@
-# ai-context
+# ai-memory
 
 A template that gives a project a memory AI agents can share: instructions, an indexed folder of short notes, and a script that says which notes are out of date. An agent asks how you want to work, then copies it into your project, which needs nothing from this repository afterwards.
 
@@ -24,11 +24,13 @@ A template that gives a project a memory AI agents can share: instructions, an i
 
 Open a new or existing project in your agent and give it this repository's link:
 
-> Implement the system shown in <this repository's link> for our project.
+> Implement the system shown in https://github.com/zayndamji/ai-memory for our project.
 
-The agent asks about the project, git, your preferences and optional notes, with a suggestion for each. To do it by hand, clone this repository and run (Python 3.9 or later):
+The agent asks about the project, git, your preferences and optional notes, with a suggestion for each. To do it by hand (Python 3.9 or later):
 
 ```bash
+git clone https://github.com/zayndamji/ai-memory
+cd ai-memory
 python3 setup.py ~/path/to/project --memory private --with ui-design
 ```
 

@@ -29,7 +29,7 @@ a larger repository. A memory is also flagged when a path in `covers` matches no
 See context/readme-and-memory-guidelines.md.
 
 Plain Python 3, and git where there is a repository. No other dependencies.
-This file comes from the ai-context template, whose setup.py --update refreshes it.
+This file comes from the ai-memory template, whose setup.py --update refreshes it.
 """
 
 import argparse
