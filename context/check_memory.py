@@ -15,7 +15,9 @@ How that is decided depends on whether git tracks the memory:
 - committed memory: a later commit changed a covered file but not the memory,
   or a covered file has uncommitted changes while the memory has none;
 - local memory (git ignores it, or the project isn't in a git repository):
-  a covered file was modified on disk, or deleted in a commit, after `updated`.
+  a covered file's content differs from when the memory was last confirmed.
+  --touch records the contents in context/.confirmed.json, which stays on this
+  machine. A memory with no record yet is judged by modification times once.
 
 Memories in folders inside context/ count too. The project may be a subfolder of
 a larger repository. A memory is also flagged when a path in `covers` matches nothing. It prints
@@ -34,6 +36,8 @@ This file comes from the ai-memory template, whose setup.py --update refreshes i
 
 import argparse
 import datetime
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -41,6 +45,7 @@ from pathlib import Path
 
 REPO = Path(__file__).absolute().parents[1]   # not resolve(): context/ may be a link in a worktree
 CONTEXT = REPO / "context"
+RECORD = CONTEXT / ".confirmed.json"
 GENERATED = {".git", ".DS_Store", "__pycache__", "node_modules", ".venv", "dist", "build"}
 UTC = datetime.timezone.utc
 STAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")   # the only accepted form
@@ -106,6 +111,41 @@ def modified(path):
     return datetime.datetime.fromtimestamp(int(path.stat().st_mtime), UTC)
 
 
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def covered(covers):
+    """{path in the project: file} for everything these `covers` entries name."""
+    return {f.relative_to(REPO).as_posix(): f for p in covers for f in matches(p)}
+
+
+def load_record():
+    """{memory: {covered file: [modification time, content hash]}} as last confirmed."""
+    try:
+        return json.loads(RECORD.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def confirm(rel, covers):
+    """Record what a local memory's covered files contain now."""
+    record = {name: files for name, files in load_record().items() if (REPO / name).exists()}
+    record[rel] = {name: [f.stat().st_mtime_ns, digest(f)] for name, f in covered(covers).items()}
+    try:
+        RECORD.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError:   # a read-only checkout can still be checked
+        pass
+
+
+def changed_since_confirmed(files, known):
+    """Reasons from comparing covered files with their record. Hashes only files whose time moved."""
+    changed = [name for name, f in files.items() if name not in known
+               or (f.stat().st_mtime_ns != known[name][0] and digest(f) != known[name][1])]
+    gone = [name for name in known if name not in files]
+    return (["changed since: " + listed(changed)] if changed else []) + (["deleted: " + listed(gone)] if gone else [])
+
+
 def listed(names):
     names = sorted(set(names))
     return ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
@@ -129,13 +169,18 @@ def check(memory):
     if not covers:
         return []
     reasons = [f"`covers` names {p}, which matches nothing" for p in covers if not matches(p)]
-    rel = str(memory.relative_to(REPO))
+    rel = memory.relative_to(REPO).as_posix()
     if is_local(rel):
-        changed = [str(f.relative_to(REPO)) for p in covers for f in matches(p) if modified(f) > updated]
+        files, known = covered(covers), load_record().get(rel)
+        if known is not None:
+            return reasons + changed_since_confirmed(files, known)
+        changed = [name for name, f in files.items() if modified(f) > updated]
         if changed:
             reasons.append("modified since: " + listed(changed))
         reasons += [commit_reason(*c) + " deleted covered files"
                     for c in commits_touching(specs(covers), "--diff-filter=D") if c[1] > updated]
+        if not reasons:
+            confirm(rel, covers)
         return reasons
     changed = dirty(specs(covers))
     if changed and not dirty([rel]):
@@ -204,6 +249,11 @@ def main():
     if args.touch:
         when = now()
         stamp([Path(p) for p in args.touch], when)
+        for path in args.touch:
+            rel = (Path("context") / Path(path).resolve().relative_to(CONTEXT.resolve())).as_posix()
+            covers = front_matter(REPO / rel)[1]
+            if covers and is_local(rel):
+                confirm(rel, covers)
         print(f"updated: {when}")
         return 0
     flagged = [(m, r) for m in memories() if (r := check(m))]

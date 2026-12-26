@@ -52,6 +52,7 @@ A memory tells a future agent what is true now and how to act on it. Write the f
 - Anything the README already says, and one-off mistakes that aren't expected to recur. When someone hits a problem, fix the code or docs if that helps everyone.
 
 **Which file**
+- Each memory is its own Markdown file in `context/`, with one line in the index: `- [Title](file.md) — short hook`. Update the index when you add, rename or remove one.
 - Shared memory: what anyone working on the project needs. Facts, decisions, design rules, how to test, known problems.
 - `workspace-specific-memory.md`: what is true only for this person or machine. Commit and push habits, local paths, accounts, tool problems.
 - A subfolder's own `context/`, if it has one: what matters only when working in that subfolder.
@@ -63,13 +64,15 @@ A memory tells a future agent what is true now and how to act on it. Write the f
 - One file per topic, never per ticket or session. One place per fact: others link with `[[name]]` instead of repeating it, because copies drift.
 - A lasting preference or correction from the maintainer goes in its own `feedback-<topic>.md`: the rule, then **Why:** and **How to apply:**.
 - Dates absolute (2026-10-26), only where the date matters (e.g. "unchecked as of"). Say "the maintainer", not "the user". Name the OS, device or version for anything platform-specific.
-- Front matter: `name` (file name without `.md`), `description`, `metadata.type` (user, feedback, project or reference), `metadata.updated`, `metadata.covers`. Every memory except the workspace-specific one has one line in `context/MEMORY.md`.
+- Front matter: `name` (file name without `.md`), `description`, `metadata.type` (user, feedback, project or reference), `metadata.updated`, `metadata.covers`. The workspace-specific memory isn't listed in the index.
 
 ## Keeping memories current
 
 `context/check_memory.py` (plain Python 3) flags memories whose covered files changed after they were last confirmed. Its docstring says how it decides.
 - `metadata.updated`: UTC only (`2026-10-26T21:30:00Z`), written by the script, never by hand.
 - `metadata.covers`: project paths or globs whose changes can make the memory wrong, on one line. `[]` for memories about things outside the project (web docs, research, people); the script skips them.
-- Before relying on memory, run `python3 context/check_memory.py` once per session ("All memory current" means nothing is flagged). For flagged memories your task relies on, read the covered files instead of trusting the memory, and fix it if the task touches that topic. Leave unrelated flagged ones alone.
+- "All memory current" means nothing is flagged. Fix a flagged memory if your task touches its topic. Leave unrelated flagged ones alone.
 - After editing a memory, or confirming a flagged one, run `python3 context/check_memory.py --touch FILE`. Add new paths to `covers` when a memory starts describing new code.
+- When you change something a memory covers, update that memory, and the README if it's affected. In a git repository they go in the same commit, unless git ignores `context/`: then never commit memory.
+- If `context/backup_memory.py` exists, run it after changing memory. It uploads to the private backup the maintainer chose. If it reports a problem, tell them; don't change where it uploads.
 - Optional, for committed memory in git only: `python3 context/check_memory.py --pre-commit` from `.git/hooks/pre-commit` stamps memories in each commit and warns about covered files committed without them.

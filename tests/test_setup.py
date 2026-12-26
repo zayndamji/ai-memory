@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAST = "2026-01-01T00:00:00Z"
-NOTES = ["ui-design", "ranges", "best-option-first", "issue-tracker", "testing-guidelines"]
+NOTES = ["ui-design", "ranges", "best-option-first", "issue-tracker", "testing"]
 
 
 class SetupTest(unittest.TestCase):
@@ -125,7 +125,15 @@ class SetupTest(unittest.TestCase):
         self.memory("src")
         self.assertIn("All memory current", self.check())
         self.age(source, 60)
-        self.assertIn("modified since: src/a file.py", self.check())
+        self.assertIn("All memory current", self.check(), "same content with a newer time")
+        source.write_text("2")
+        self.assertIn("changed since: src/a file.py", self.check())
+        extra = self.write("src/b.py", "1")
+        self.touch()
+        self.assertIn("All memory current", self.check())
+        extra.unlink()
+        self.assertIn("deleted: src/b.py", self.check())
+        self.touch()
         return source
 
     def test_local_memory_without_git(self):
@@ -236,6 +244,100 @@ class SetupTest(unittest.TestCase):
         self.install()
         self.write("context/tunes/one.md", "no front matter\n")
         self.assertIn("context/tunes/one.md: no `updated`", self.check())
+
+    def test_memory_with_no_record_is_judged_by_time_once(self):
+        self.install()
+        source = self.write("src/a.py", "1")
+        self.memory("src")
+        record = self.dir / "context/.confirmed.json"
+        record.unlink()
+        self.age(source, 60)
+        self.assertIn("modified since: src/a.py", self.check())
+        self.age(source, -60)
+        self.assertIn("All memory current", self.check())
+        self.assertTrue(record.exists())
+
+    def test_workspace_defaults_and_choices(self):
+        self.git("init", "-q")
+        self.install("--memory", "private", "--workspace", "commit=ask", "pr=none")
+        text = (self.dir / "context/workspace-specific-memory.md").read_text()
+        self.assertIn("Never commit unless asked", text)
+        self.assertNotIn("Commit without asking", text)
+        self.assertNotIn("pull request", text)
+        self.assertIn("Push only with permission", text)
+        self.assertNotIn("(default)", text)
+        self.assertIn("All memory current", self.check())
+
+    def test_workspace_without_git_has_no_git_choices(self):
+        self.install("--workspace")
+        text = (self.dir / "context/workspace-specific-memory.md").read_text()
+        self.assertNotIn("ommit", text.split("---")[2])
+        self.assertIn("spends money", text)
+
+    def fails(self, *command):
+        result = subprocess.run(command, cwd=self.dir, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        return result.stderr
+
+    def test_bad_options_are_refused(self):
+        setup = [sys.executable, str(ROOT / "setup.py"), str(self.dir)]
+        self.assertIn("unknown workspace choice", self.fails(*setup, "--workspace", "commit=often"))
+        self.assertIn("not inside", self.fails(*setup, "--also-private", "../other"))
+        self.assertIn("committed with it", self.fails(*setup, "--memory", "shared", "--backup"))
+
+    def test_update_lists_notes_that_differ(self):
+        self.install("--with", "ui-design")
+        self.assertNotIn("differs", self.install("--update"))
+        self.write("context/feedback-ui-design.md", "mine")
+        self.assertIn("differs  context/feedback-ui-design.md", self.install("--update"))
+        self.assertEqual((self.dir / "context/feedback-ui-design.md").read_text(), "mine")
+
+    def test_old_note_names_are_recognised(self):
+        self.write("context/testing-guidelines.md", "mine")
+        self.install("--with", "testing")
+        self.assertFalse((self.dir / "context/feedback-testing.md").exists())
+
+    def test_titles_keep_acronyms(self):
+        self.install("--with", "ui-design")
+        self.assertIn("[UI design]", (self.dir / "context/MEMORY.md").read_text())
+
+    def test_backup_and_restore(self):
+        self.git("init", "-q")
+        self.git("config", "user.name", "t")
+        self.git("config", "user.email", "t@example.com")
+        self.write("docs/plan.md", "plan")
+        self.write("docs/.env", "secret")
+        self.write("src/a.py", "1")
+        self.install("--memory", "private", "--also-private", "docs", "--backup")
+        self.assertEqual(self.git("status", "--porcelain", "-uall").split("\n")[:-1], ["?? .gitignore", "?? src/a.py"])
+        backup = [sys.executable, "context/backup_memory.py"]
+        self.assertIn("--to", self.fails(*backup))
+        self.assertIn("outside the project", self.fails(*backup, "--to", "backup"))
+        target = self.dir.parent / "backups" / "app.git"
+        identity = {k: v for k, v in zip(("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"),
+                                         ("t", "t", "t@example.com", "t@example.com"))}
+        os.environ.update(identity)
+        self.run_in(*backup, "--to", str(target), "--also", "docs")
+        self.write("docs/plan.md", "new plan")
+        (self.dir / "context/goals.md").unlink()
+        self.run_in(*backup)
+        self.run_in(*backup)
+        copy = self.dir.parent / "copy"
+        self.run_in("git", "clone", "-q", str(target), str(copy))
+        files = {p.relative_to(copy).as_posix() for p in copy.rglob("*") if p.is_file() and ".git" not in p.parts}
+        self.assertEqual((copy / "docs/plan.md").read_text(), "new plan")
+        self.assertLessEqual({"CLAUDE.md", "AGENTS.md", "context/MEMORY.md"}, files)
+        self.assertFalse(files & {"docs/.env", "src/a.py", "context/goals.md"})
+        self.assertEqual(self.run_in("git", "-C", str(copy), "rev-list", "--count", "HEAD").strip(), "2")
+        self.assertEqual(self.git("status", "--porcelain", "-uall").split("\n")[:-1], ["?? .gitignore", "?? src/a.py"])
+
+    def test_backup_refuses_the_projects_own_repository(self):
+        self.git("init", "-q")
+        self.install("--memory", "private", "--backup")
+        own = self.dir.parent / "own.git"
+        self.run_in("git", "init", "-q", "--bare", str(own))
+        self.git("remote", "add", "origin", str(own))
+        self.assertIn("project's own", self.fails(sys.executable, "context/backup_memory.py", "--to", str(own)))
 
 
 if __name__ == "__main__":

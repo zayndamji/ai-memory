@@ -1,5 +1,5 @@
 ---
-name: testing-guidelines
+name: feedback-testing
 description: Read before writing or changing code or tests. Tests come first
 metadata:
   type: feedback

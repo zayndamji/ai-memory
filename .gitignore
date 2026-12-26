@@ -6,6 +6,7 @@ __pycache__/
 
 # Workspace-specific agent memory, kept per machine
 /context/workspace-specific-memory.md
+/context/.confirmed.json
 
 # Each person's Claude Code settings, and agent worktrees
 .claude/settings.local.json
